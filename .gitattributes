@@ -1,0 +1,5 @@
+*.md text eol=lf
+*.swift -text
+*.json -text
+*.png binary
+.gitattributes text eol=lf
