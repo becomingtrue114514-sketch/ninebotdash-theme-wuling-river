@@ -1,11 +1,11 @@
-// 武陵听雷 • Original UI code for NinebotDash 1.7.2. User review build.
+// 武陵听雷 • Original UI code for NinebotDash 1.7.2. Release 1.4.1.
 // Artwork and reference credits are listed in 设计素材.md.
 import Foundation
 
 // @ninebot-theme
 // id: wuling_river
-// name: 武陵听雷 · 流光
-// shortTag: 武陵流光
+// name: 武陵听雷 · 江山
+// shortTag: 武陵江山
 // author: Codex
 // appearance: dark
 // brands: zeeho
@@ -83,10 +83,9 @@ private func wlGauges(_ c: DashCanvas, _ s: TelemetrySnapshot, _ now: Double, _ 
     let pr = 41.0 - 82.0*14.0/17.0
     let pa = 41.0 - 82.0*dClamp((wlWatts+2000.0)/17000.0,0.0,1.0)
     var tint = wlGold
-    var gauge = 0.0
     if let w = s.vehiclePowerWatts {
         if w < 0.0 { tint = wlGreen }
-        if w >= 12000.0 { tint = wlRed }
+        if w >= 12000.0 { tint = rgba(255.0,128.0,113.0) }
         if pa > v0 {
             wlArc(c,v0,pa,wlGreen)
         } else {
@@ -96,58 +95,99 @@ private func wlGauges(_ c: DashCanvas, _ s: TelemetrySnapshot, _ now: Double, _ 
         wlNeedle(c,pa,tint,w >= 12000.0 ? pulse : 0.0)
         let text = fmt0(w)
         let z = strLen(text) > 5 ? 30.0 : 36.0
-        wlLabel(c,w < 0.0 ? "回收" : "功率",417.0,278.0,19.0,tint)
-        wlLabel(c,text,521.0,277.0,z,wlWhite)
-        wlLabel(c,"W",616.0,278.0,23.0,tint)
-        gauge = dClamp(dAbs(wlWatts)/(wlWatts < 0.0 ? 2000.0 : 15000.0),0.0,1.0)
+        let inset = dClamp(5.0-toDouble(strLen(text)),0.0,3.0)*9.0
+        wlLabel(c,w < 0.0 ? "回收" : "功率",417.0+inset,274.0,19.0,tint)
+        wlLabel(c,text,521.0,273.0,z,wlWhite)
+        wlLabel(c,"W",616.0-inset,274.0,23.0,tint)
     } else {
-        // No electricity measurement. Never map an accelerometer reading to the kW scale.
-        let angleG = -41.0 * dClamp(s.longitudinalG/0.6,-1.0,1.0)
-        tint = s.longitudinalG < 0.0 ? rgba(155.0,221.0,255.0) : wlGold
-        wlArc(c,0.0,angleG,tint)
-        wlNeedle(c,angleG,tint,0.0)
-        gauge = dClamp(dAbs(s.longitudinalG)/0.6,0.0,1.0)
-        wlLabel(c,"纵向",417.0,278.0,19.0,tint)
-        wlLabel(c,fmtSigned2(s.longitudinalG),520.0,277.0,35.0,wlWhite)
-        wlLabel(c,"G",614.0,278.0,23.0,tint)
+        // A missing sample must not turn a power scale into a second G meter.
+        wlLabel(c,"功率",444.0,274.0,19.0,wlDim)
+        wlLabel(c,"—",521.0,273.0,33.0,wlDim)
+        wlLabel(c,"W",589.0,274.0,23.0,wlDim)
     }
-    if gauge > 0.001 {
-        let sweep = 7.2*gauge
-        c.drawArc(cx:512.0,cy:-936.0,radius:1270.0,startDeg:90.0-sweep,endDeg:90.0+sweep,color:tint,lineWidth:4.5,cap:DashLineCap.butt)
+    let g = dAbs(s.longitudinalG) < 0.005 ? 0.0 : s.longitudinalG
+    let gc = g < 0.0 ? rgba(255.0,156.0,128.0) : (g > 0.0 ? wlJade : wlWhite)
+    // One continuous, centre-zero rail. Only the marker and active span move.
+    let tip = 512.0 + 136.0*dClamp(g/0.6,-1.0,1.0)
+    if dAbs(tip-512.0) > 0.1 {
+        c.drawLine(x1:512.0,y1:331.0,x2:tip,y2:331.0,color:gc,width:4.5)
     }
-    c.fillCircle(cx:512.0,cy:334.0,radius:6.0,color:tint)
-    c.fillCircle(cx:512.0,cy:334.0,radius:3.4,color:rgba(6.0,24.0,22.0))
+    c.drawRadialGlow(cx:tip,cy:331.0,radius:8.0,innerColor:withAlpha(gc,0.78),outerColor:withAlpha(gc,0.0))
+    c.fillCircle(cx:tip,cy:331.0,radius:3.0,color:wlWhite)
+    wlLabel(c,"纵向",469.0,310.0,17.0,wlWhite)
+    wlLabel(c,fmtSigned2(g),522.0,310.0,23.0,gc)
+    wlLabel(c,"G",566.0,310.0,17.0,wlGold)
 }
 
-private func wlBikeStatus(_ c: DashCanvas, _ s: TelemetrySnapshot, _ valid: Bool, _ nav: Bool, _ low: Bool) {
-    var src = "GPS"
-    if s.telemetrySource == TelemetrySource.externalController { src = "APT" }
-    if s.telemetrySource == TelemetrySource.vehicleBLE { src = "BLE" }
-    if !valid { src = "定位中" }
-    if s.isSimulated { src = "模拟" }
-    // Keep source and state in the unit row, below the speed digits.
-    wlLabel(c,src,418.0,229.0,17.0,valid ? wlJade : wlGold)
-    var state = "巡航"
-    if !valid { state = "待机" }
-    if valid && s.speedKmh < 0.8 { state = "静止" }
-    // The artwork has a dwell time. The load label must follow the current sample.
-    if let w = s.vehiclePowerWatts {
-        if w >= 3200.0 { state = "驱动" }
-        if w >= 12000.0 { state = "高负载" }
+// This module-private ReactiveThemeState is persistent in FluxVM.
+// loadOutFrac stores net Wh, loadRegenFrac marks a sampled session.
+// ambientPhase, starPhase and warpPhase remember duration, source and mode.
+// The displayed number only includes contiguous, observed power samples.
+private func wlNetEnergy(_ s: TelemetrySnapshot, _ dt: Double, _ hadPower: Bool) {
+    let memo = wlMemory
+    var source = 0.0
+    if s.telemetrySource == TelemetrySource.externalController { source = 1.0 }
+    if s.telemetrySource == TelemetrySource.vehicleBLE { source = 2.0 }
+    let mode = s.isSimulated ? 1.0 : 0.0
+    let restart = memo.starPhase == source && s.tripDurationSec+0.5 < memo.ambientPhase
+    let reset = restart || mode != memo.warpPhase
+    if reset {
+        memo.loadOutFrac = 0.0
+        memo.loadRegenFrac = 0.0
     }
-    if s.vehiclePowerWatts == nil && valid && s.speedKmh >= 0.8 {
-        state = "行驶"
-        if s.longitudinalG >= 0.09 { state = "加速" }
-        if s.longitudinalG <= -0.09 { state = "减速" }
+    if let watts = s.vehiclePowerWatts {
+        if !reset && hadPower && dt > 0.0 && dt <= 2.0 {
+            let increment = (memo.lastValidPowerWatts+watts)*dt/7200.0
+            memo.loadOutFrac = memo.loadOutFrac+increment
+        }
+        memo.lastValidPowerWatts = watts
+        memo.loadRegenFrac = 1.0
     }
-    if (s.vehiclePowerWatts ?? 0.0) < 0.0 { state = "回收" }
-    if nav { state = "导航" }
-    if low { state = "低电量" }
+    memo.ambientPhase = s.tripDurationSec
+    memo.starPhase = source
+    memo.warpPhase = mode
+}
+
+// Heading comes from Core Location via the snapshot. This state lives in the
+// module's own memo, independent of the stock reactive frame's state.
+private func wlCompass(_ c: DashCanvas, _ s: TelemetrySnapshot, _ dt: Double, _ fresh: Bool, _ extra: Double) {
+    let memo = wlMemory
+    let cx = 517.0
+    let cy = 435.0
+    let radius = 39.5 + 0.19*extra
+    c.drawImage(name:"bezel",cx:cx,cy:cy,width:radius*2.3,height:radius*2.3)
+    if !s.hasGPSFix {
+        memo.powerDialShiftReset = true
+        wlLabel(c,"待定位",cx,cy,16.5,wlDim)
+        return
+    }
+    let dest = dRem(s.headingDegrees+360.0,360.0)
+    var h = memo.headingSmooth
+    if fresh || memo.powerDialShiftReset {
+        h = dest
+    } else {
+        let delta = dRem(dest-h+540.0,360.0)-180.0
+        h = dRem(h+delta*(1.0-dExp(-dt/0.13))+360.0,360.0)
+    }
+    memo.headingSmooth = h
+    memo.powerDialShiftReset = false
+    c.drawImage(name:"rose",cx:cx,cy:cy,width:radius*2.0,height:radius*2.0,rotationDeg:0.0-h)
+    let rad = h*0.0174532925199433
+    let dx = radius*0.645*dSin(rad)
+    let dy = radius*0.645*dCos(rad)
+    let z = 16.2 + extra*0.049
+    wlLabel(c,"北",cx-dx,cy-dy,z,rgba(255.0,112.0,100.0))
+    wlLabel(c,"东",cx+dy,cy-dx,z,wlWhite)
+    wlLabel(c,"南",cx+dx,cy+dy,z,wlWhite)
+    wlLabel(c,"西",cx-dy,cy+dx,z,wlWhite)
+    let deg = h >= 359.5 ? "0" : fmt0(h)
+    wlLabel(c,deg+"°",cx,cy,12.5+extra*0.04,wlGold)
+}
+
+private func wlBikeStatus(_ c: DashCanvas, _ s: TelemetrySnapshot, _ low: Bool) {
     if s.vehicleGear.hasData && !low {
         wlLabel(c,"档位",595.0,229.0,14.0,wlGold)
         wlLabel(c,s.vehicleGear.label,626.0,229.0,20.0,wlJade)
-    } else {
-        wlLabel(c,state,606.0,229.0,17.0,low ? wlRed : wlGold)
     }
 }
 private func wlNotice(_ c: DashCanvas, _ s: TelemetrySnapshot, _ active: Bool) {
@@ -171,27 +211,29 @@ private func wlNotice(_ c: DashCanvas, _ s: TelemetrySnapshot, _ active: Bool) {
             wlLabel(c,navFormatRemainingTime(n.remainingDurationSeconds),734.0,368.0,14.0,wlJade)
         }
     } else {
-        wlBox(c,315.0,351.0,394.0,37.0,rgba(1.0,19.0,17.0))
+        c.drawImage(name:"ribbon",cx:512.0,cy:368.0,width:458.0,height:40.0)
         if s.tirePressure.hasSamples {
             let t = s.tirePressure
             wlTire(c,"前",416.0,t.frontPressureBar,t.frontTemperatureC)
             wlTire(c,"后",608.0,t.rearPressureBar,t.rearTemperatureC)
             c.fillCircle(cx:512.0,cy:369.0,radius:3.2,color:wlGold)
         } else {
-            var detail = "GPS  +  IMU"
-            if s.vehiclePowerWatts != nil {
-                detail = "峰值  " + fmt1(s.peakPowerWatts/1000.0) + " kW"
+            var peak = "—"
+            if s.vehiclePowerWatts != nil || s.peakPowerWatts > 0.0 {
+                peak = fmt1(s.peakPowerWatts/1000.0)
             }
-            wlLabel(c,detail,388.0,369.0,16.5,wlWhite)
-            wlBox(c,462.0,360.0,1.0,18.0,withAlpha(wlGold,0.48))
-            wlLabel(c,snapshotClockText(s),512.0,369.0,20.0,wlGold)
-            wlBox(c,561.0,360.0,1.0,18.0,withAlpha(wlGold,0.48))
-            var msg = "手机测速"
-            if s.telemetrySource == TelemetrySource.externalController { msg = "控制器测速" }
-            if s.telemetrySource == TelemetrySource.vehicleBLE { msg = "蓝牙测速" }
-            if s.isSimulated { msg = "模拟读数" }
-            if !s.hasGPSFix && s.telemetrySource == TelemetrySource.gpsIMU { msg = "等待定位" }
-            wlLabel(c,msg,636.0,369.0,16.0,wlJade)
+            var used = "—"
+            if wlMemory.loadRegenFrac > 0.5 {
+                let total = wlMemory.loadOutFrac
+                let net = dAbs(total) < 0.05 ? 0.0 : total
+                used = dAbs(net) >= 1000.0 ? fmt0(net) : fmt1(net)
+            }
+            let size = strLen(used) > 5 ? 16.0 : 17.5
+            wlLabel(c,"峰值  "+peak+" kW",390.0,368.0,17.0,wlWhite)
+            wlBox(c,462.0,359.0,1.3,18.0,withAlpha(wlGold,0.70))
+            wlLabel(c,"电耗  "+used+" Wh",541.0,368.0,size,wlJade)
+            wlBox(c,620.0,359.0,1.3,18.0,withAlpha(wlGold,0.70))
+            wlLabel(c,snapshotClockText(s),670.0,368.0,20.0,wlGold)
         }
     }
 }
@@ -226,16 +268,11 @@ private func wlFooter(_ c: DashCanvas, _ s: TelemetrySnapshot, _ low: Bool) {
     var cap = "车电"
     var f = 0.0
     var hue = low ? wlRed : wlJade
-    var thermal = ""
-    var bus = ""
-    var phase = ""
-    var gap = ""
     var volts = "—"
     var range = "—"
     var avg = s.avgSpeedKmh
     var peak = s.maxSpeedKmh
     var trip = s.tripDistanceKm
-    // EXTENSION_FIELDS
     if let b = s.vehicleBatteryPercent {
         soc = fmt0(toDouble(b))+"%"
         f = toDouble(b)/100.0
@@ -252,9 +289,8 @@ private func wlFooter(_ c: DashCanvas, _ s: TelemetrySnapshot, _ low: Bool) {
     if low { wlBox(c,0.0,392.0,159.0,88.0,rgba(67.0,19.0,23.0)) }
     wlLabel(c,cap,80.0,406.0,16.0,low ? wlRed : wlDim)
     wlLabel(c,soc,80.0,433.0,29.0,hue)
-    wlBox(c,25.0,474.0,110.0,3.0,rgba(39.0,68.0,65.0))
-    if f > 0.0 { wlBox(c,25.0,474.0,dClamp(f,0.0,1.0)*110.0,3.0,hue) }
-    if thermal != "" { wlLabel(c,thermal,80.0,457.0,15.0,wlWhite) }
+    wlBox(c,25.0,469.0,110.0,3.0,rgba(39.0,68.0,65.0))
+    if f > 0.0 { wlBox(c,25.0,469.0,dClamp(f,0.0,1.0)*110.0,3.0,hue) }
     if s.vehicleRangeKm != nil {
         wlMetric(c,220.0,"续航",range,"km")
     } else if s.vehicleBatteryPercent != nil {
@@ -263,22 +299,10 @@ private func wlFooter(_ c: DashCanvas, _ s: TelemetrySnapshot, _ low: Bool) {
         let fix = s.hasGPSFix && s.gpsAccuracyMeters >= 0.0
         wlMetric(c,220.0,"定位精度",fix ? fmt0(s.gpsAccuracyMeters) : "—","m")
     }
-    if (bus == "" || bus == "—") && (phase == "" || phase == "—") && (gap == "" || gap == "—") {
-        if s.vehicleBatteryVoltage != nil {
-            wlMetric(c,366.0,"电池电压",volts,"V")
-        } else {
-            wlMetric(c,366.0,"骑行时长",fmt0(s.tripDurationSec/60.0),"min")
-        }
-        wlMetric(c,517.0,"航向",s.hasGPSFix ? fmtDeg3(s.headingDegrees) : "—","°")
+    if s.vehicleBatteryVoltage != nil {
+        wlMetric(c,366.0,"电池电压",volts,"V")
     } else {
-        wlLabel(c,"电池电压",355.0,406.0,16.0,wlDim)
-        wlLabel(c,volts+" V",355.0,433.0,25.0,wlWhite)
-        wlLabel(c,"压差 "+gap,355.0,462.0,15.0,wlJade)
-        wlBox(c,429.0,400.0,1.0,70.0,withAlpha(wlGold,0.25))
-        wlLabel(c,"母线",456.0,418.0,16.0,wlGold)
-        wlLabel(c,"相线",456.0,454.0,16.0,wlGold)
-        wlLabel(c,bus,531.0,418.0,19.0,wlWhite)
-        wlLabel(c,phase,531.0,454.0,19.0,wlWhite)
+        wlMetric(c,366.0,"骑行时长",fmt0(s.tripDurationSec/60.0),"min")
     }
     wlMetric(c,659.0,"本次里程",fmt1(trip),"km")
     wlMetric(c,805.0,"均速",fmt1(avg),"km/h")
@@ -292,18 +316,6 @@ private func wlLeaf(_ c: DashCanvas, _ t: Double, _ side: Double, _ start: Doubl
     let y = 4.0 + 379.0*u
     let opacity = dClamp(dMin(u,1.0-u)*8.0,0.0,1.0)
     c.drawImage(name:"gingko",cx:512.0+side*(x-512.0),cy:y,width:size,height:size,rotationDeg:side*(53.0*dSin(wind*2.0)+u*198.0),alpha:opacity)
-}
-private func wlLandscape(_ c: DashCanvas, _ t: Double, _ side: Double) {
-    let x = 512.0 - side*357.0
-    let a = t*0.0523598775598 + side*0.87
-    c.drawImage(name:"summit",cx:x+side*13.0*dSin(a*6.0),cy:244.0,width:368.0,height:292.0,scaleX:side)
-    c.drawImage(name:"vapor",cx:x+side*39.0*dSin(a*11.0),cy:165.0+6.0*dCos(a*9.0),width:420.0,height:160.0,scaleX:side)
-    c.drawImage(name:"foothill",cx:x+side*24.0*dSin(a*9.0),cy:295.5,width:368.0,height:189.0,scaleX:side)
-    c.drawImage(name:"tide",cx:x+side*25.0*dSin(a*13.0),cy:330.0+4.0*dSin(a*21.0),width:396.0,height:154.0,scaleX:side)
-    wlLeaf(c,t,side,51.0,1.0+side*0.9,22.0)
-    wlLeaf(c,t,side,213.0,3.9+side*0.75,17.0)
-    wlLeaf(c,t,side,75.0,6.1+side*0.7,14.0)
-    wlLeaf(c,t,side,232.0,7.5+side*0.95,21.0)
 }
 // Same response and opacity curve as the upstream Hajimiao theme (JZSTAR01)
 // and ReactiveThemeCore (Fancy), with local thresholds for the AE5i Pro.
@@ -370,17 +382,20 @@ private func wlBasin(_ c: DashCanvas, _ t: Double, _ dt: Double, _ fresh: Bool, 
     memo.powerDialNeedleFrac = travel
     memo.loadHoldFrac = energy
     c.save()
-    c.clipRect(rect:DashRect(x:304.0,y:18.0,width:416.0,height:330.0))
-    c.drawImage(name:"riverSky",cx:512.0,cy:180.0,width:416.0,height:336.0)
-    c.drawImage(name:"riverMoon",cx:512.0,cy:52.0,width:96.0,height:96.0,rotationDeg:t*9.0,alpha:0.92)
-    c.drawImage(name:"riverFar",cx:512.0+14.0*dSin(a*7.0),cy:160.0,width:480.0,height:220.0)
-    c.drawImage(name:"riverMist",cx:512.0+35.0*dSin(a*13.0),cy:128.0+3.0*dSin(a*9.0),width:512.0,height:208.0,alpha:0.88)
-    c.drawImage(name:"riverNear",cx:512.0-22.0*dSin(a*10.0),cy:160.0,width:480.0,height:220.0)
-    let tide = 2.6*dSin(a*22.0)
+    // All planes are continuous across the gauge and both portraits.
+    // Allow for maximal horizontal drift on both sides, even at loop reset.
+    c.drawImage(name:"riverSky",cx:512.0,cy:251.0,width:1024.0,height:550.0)
+    c.drawImage(name:"riverMoon",cx:512.0,cy:44.0,width:96.0,height:96.0,rotationDeg:t*9.0,alpha:0.97)
+    c.drawImage(name:"riverFar",cx:512.0+13.0*dSin(a*7.0),cy:142.0,width:1152.0,height:268.0)
+    c.drawImage(name:"riverMist",cx:512.0+48.0*dSin(a*9.0),cy:139.0+4.0*dSin(a*12.0),width:1152.0,height:224.0,alpha:0.92)
+    c.drawImage(name:"riverNear",cx:512.0-21.0*dSin(a*10.0),cy:188.0,width:1152.0,height:248.0)
+    c.drawImage(name:"lake",cx:512.0+32.0*dSin(a*11.0),cy:363.0+2.4*dCos(a*19.0),width:1152.0,height:294.0)
+    c.drawImage(name:"wisp",cx:512.0+46.0*dCos(a*7.0),cy:228.0+3.0*dSin(a*13.0),width:1152.0,height:148.0)
+    let tide = -11.0+2.6*dSin(a*22.0)
     var silk = "riverGold"
     if regen { silk = "riverGreen" }
     if !live { silk = "riverBlue" }
-    let intensity = (0.56 + energy*0.38 + 0.055*dSin(a*23.0))*calm
+    let intensity = (0.60 + energy*0.34 + 0.055*dSin(a*23.0))*calm
     c.drawImage(name:silk,cx:512.0,cy:278.0+tide,width:384.0,height:136.0,alpha:intensity)
     if live && dAbs(watts) > 1.0 {
         let tint = regen ? wlGreen : wlGold
@@ -389,7 +404,7 @@ private func wlBasin(_ c: DashCanvas, _ t: Double, _ dt: Double, _ fresh: Bool, 
         wlWake(c,dRem(travel+0.5,1.0),tide,strength*0.72,tint)
     }
     if quiet {
-        wlBox(c,304.0,18.0,416.0,330.0,rgba(1.0,17.0,20.0,0.28))
+        wlBox(c,0.0,-24.0,1024.0,550.0,rgba(1.0,17.0,20.0,0.15))
     }
     c.restore()
 }
@@ -408,15 +423,16 @@ private func wlScene(_ c: DashCanvas, _ dt: Double, _ fresh: Bool, _ v: Double, 
     }
     memo.rheoSliderPos = t
     memo.powerDialGSmooth = rate
-    c.drawImage(name:"evening",cx:512.0,cy:195.0,width:1024.0,height:390.0)
-    wlLandscape(c,t,1.0)
-    wlLandscape(c,t,-1.0)
+    wlBasin(c,t,dt,fresh,live,quiet,watts)
+    wlLeaf(c,t,1.0,51.0,1.0,22.0)
+    wlLeaf(c,t,1.0,225.0,4.6,17.0)
+    wlLeaf(c,t,1.0,84.0,6.8,14.0)
+    wlLeaf(c,t,-1.0,62.0,3.0,19.0)
+    wlLeaf(c,t,-1.0,211.0,1.9,15.0)
+    wlLeaf(c,t,-1.0,105.0,6.3,17.0)
     c.drawImage(name:"plinth",cx:512.0,cy:365.0,width:1024.0,height:50.0)
     wlCrossfade(c,dt,fresh,target)
-    wlBasin(c,t,dt,fresh,live,quiet,watts)
-    // The unit and scale always match this frame's data, even inside a fade.
-    let face = live ? "powerface" : "gravityface"
-    c.drawImage(name:face,cx:512.0,cy:240.0,width:1024.0,height:480.0)
+    c.drawImage(name:"powerface",cx:512.0,cy:240.0,width:1024.0,height:480.0)
 }
 public func drawWulingRiverTheme(canvas: DashCanvas, powerFX: PowerFXState, reactiveFX: ReactiveThemeState, s: TelemetrySnapshot) {
     let ctx = beginReactiveThemeFrame(themeKey:"wuling_river",canvas:canvas,state:reactiveFX,powerFX:powerFX,s:s)
@@ -447,6 +463,7 @@ public func drawWulingRiverTheme(canvas: DashCanvas, powerFX: PowerFXState, reac
     } else {
         wlWatts = dLerp(wlWatts,watts,1.0-dExp(-dt/0.104))
     }
+    wlNetEnergy(s,dt,wlWasLive)
     memo.powerDialRegenActive = live
     memo.gPeakStamp = now
     memo.powerDialWattsSmooth = wlWatts
@@ -478,23 +495,32 @@ public func drawWulingRiverTheme(canvas: DashCanvas, powerFX: PowerFXState, reac
     memo.rheoPeakHoldSec = wlWait
     memo.virtualPowerGear = wlTarget
     canvas.save()
-    // On iOS the 6.2-inch host clips 48 rows of an 848x480 virtual profile,
-    // then fits the remaining 848x432 onto the video. Native previews instead
-    // expose 1024x480 with no inset. Align the 462-row composition at the
-    // bottom, leaving 60 additional units of headroom in the visible area.
+    // The ZEEHO hot-theme viewport has already removed its 48 virtual rows.
+    // Fit width, letting the lake and the bottom band absorb the extra height.
     let sw = ctx.screen.width - ctx.screen.leftInset - ctx.screen.rightInset
     let sh = ctx.screen.height - ctx.screen.topInset - ctx.screen.bottomInset
-    let fit = dMin(sw/1024.0,sh/522.0)
+    let fit = dMin(sw/1024.0,sh/480.0)
+    let extra = dClamp(sh/fit-480.0,0.0,42.0)
     let ox = ctx.screen.leftInset + (sw-1024.0*fit)*0.5
-    let oy = ctx.screen.topInset + sh-480.0*fit
-    wlBox(canvas,ctx.screen.leftInset,ctx.screen.topInset,sw,sh,rgba(0.0,0.0,0.0))
+    let oy = ctx.screen.topInset + sh-(480.0+extra)*fit
     canvas.translate(dx:ox,dy:oy)
     canvas.scale(sx:fit,sy:fit)
-    canvas.clipRect(rect:DashRect(x:0.0,y:18.0,width:1024.0,height:462.0))
+    canvas.clipRect(rect:DashRect(x:0.0,y:0.0,width:1024.0,height:480.0+extra))
+    canvas.save()
+    canvas.translate(dx:0.0,dy:extra*0.20)
     wlScene(canvas,dt,fresh,wlVelocity,wlArt,live,nav || low || !valid,watts)
-    wlBikeStatus(canvas,s,valid,nav,low)
+    wlBikeStatus(canvas,s,low)
     wlGauges(canvas,s,now,valid,wlVelocity,wlWatts)
+    canvas.restore()
+    canvas.save()
+    canvas.translate(dx:0.0,dy:extra*0.45)
     wlNotice(canvas,s,nav)
+    canvas.restore()
+    let top = 390.0+extra*0.52
+    let height = 90.0+extra*0.48
+    canvas.drawImage(name:"bank",cx:512.0,cy:top+height*0.5,width:1024.0,height:height)
+    canvas.translate(dx:0.0,dy:extra*0.76)
     wlFooter(canvas,s,low)
+    wlCompass(canvas,s,dt,fresh,extra)
     canvas.restore()
 }

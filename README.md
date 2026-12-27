@@ -1,34 +1,40 @@
-# 武陵听雷 · 流光
+# 武陵听雷 · 江山
 
 [NinebotDash](https://github.com/zyfzsi/NinebotDash) 的独立热加载主题，适配极核 ZEEHO 6.2 英寸横屏。基于 NinebotDash 1.7.2 开发，主题 ID 为 `wuling_river`。
 
-![武陵听雷 · 流光，巡航时的车速、功率双弧表与两侧立绘](preview.png)
+![武陵听雷 · 江山，车速、功率、纵向 G 值、净电耗和中文罗盘](preview.png)
 
-[中央仪表动态预览 · 12 秒](https://github.com/becomingtrue114514-sketch/ninebotdash-theme-wuling-river/releases/download/v1.3.0/Wuling-river-centre.mp4) · [ZIP 下载](https://github.com/becomingtrue114514-sketch/ninebotdash-theme-wuling-river/releases/download/v1.3.0/wuling_river.zip) · [NDTheme 下载](https://github.com/becomingtrue114514-sketch/ninebotdash-theme-wuling-river/releases/download/v1.3.0/wuling_river.ndtheme) · [版本记录](https://github.com/becomingtrue114514-sketch/ninebotdash-theme-wuling-river/releases)
+[全景仪表动态预览 · 12 秒](https://github.com/becomingtrue114514-sketch/ninebotdash-theme-wuling-river/releases/download/v1.4.1/Wuling-river-panorama.mp4) · [ZIP 下载](https://github.com/becomingtrue114514-sketch/ninebotdash-theme-wuling-river/releases/download/v1.4.1/wuling_river.zip) · [NDTheme 下载](https://github.com/becomingtrue114514-sketch/ninebotdash-theme-wuling-river/releases/download/v1.4.1/wuling_river.ndtheme) · [版本记录](https://github.com/becomingtrue114514-sketch/ninebotdash-theme-wuling-river/releases)
 
-## 在 iPhone 上安装
+演示视频隐藏了立绘，便于观察全幅山水和仪表动态。安装包包含上图中的立绘及另外两套服装。
+
+## 在 iPhone 上安装或更新
 
 1. 打开 NinebotDash 的「主题」→「主题市场 / 导入」→「Git 导入」。
 2. 粘贴下面的仓库地址，分支使用 `main`，子目录留空。
-3. 点「拉取并安装主题」，完成后在主题库中选用「武陵听雷 · 流光」。
+3. 点「拉取并安装主题」，完成后在主题库中选用「武陵听雷 · 江山」。
 
 ```text
 https://github.com/becomingtrue114514-sketch/ninebotdash-theme-wuling-river
 ```
 
-也可以在同一输入框粘贴下面的 ZIP 直链，安装指定的 **v1.3.0**。这种方式无需打开 iOS 文件选择器。
+也可以在同一输入框粘贴下面的 ZIP 直链，安装指定的 **v1.4.1**。这种方式无需打开 iOS 文件选择器。
 
 ```text
-https://github.com/becomingtrue114514-sketch/ninebotdash-theme-wuling-river/releases/download/v1.3.0/wuling_river.zip
+https://github.com/becomingtrue114514-sketch/ninebotdash-theme-wuling-river/releases/download/v1.4.1/wuling_river.zip
 ```
+
+**从旧版更新**　江山沿用 [v1.3.0 流光](https://github.com/becomingtrue114514-sketch/ninebotdash-theme-wuling-river/releases/tag/v1.3.0) 的主题 ID。若装过使用 `wuling_panorama` 的审阅版，正式版和审阅版会分别显示，请选用 `wuling_river`。
 
 ## 仪表与动效
 
 - **左弧车速**每 20 km/h 标一个数值，100–120 km/h 为红区。中央大字显示车速。
 - **右弧功率**标出 −2、0、3、6、9、12、15 kW。−2 至 0 kW 的回收区为绿色，12 至 15 kW 为红色。中央实时功率以 W 显示。
-- **中央山水**分层移动。驱动时金色光点向外流动，回收时绿色光点向内汇聚。没有实时功率数据时，右弧改为纵向加速度表，水纹转为蓝色。
-- **人物切换**采用交叉渐变。庄方宜在左，祀在右。短时功率波动不会让立绘反复跳变。
-- **投屏布局**给原车状态栏留出空间。在 1024 × 480 模拟投屏画面中，顶部留黑约 55 像素。下方信息条优先显示导航提示，其次为胎压和胎温，无相应数据时显示时钟及测速来源。
+- **纵向 G 值**单独显示在功率下方。整条光带以中心为零点，向右表示加速，向左表示减速，光条两端对应 ±0.6 G。缺少实时功率时仍保留 kW 刻度和 G 值，功率读数显示「—」。
+- **中文罗盘**以顶部金色三角表示前进方向。东南西北随航向转动，文字保持正立。无定位时显示「待定位」。
+- **全景山水**从两侧延伸至车速与功率后方。驱动时金色光点向外流动，回收时绿色光点向内汇聚。极核投屏适配 App 提供的有效画面，取消额外的顶部黑边。
+- **信息条**优先显示导航提示，其次为胎压和胎温。平时显示峰值功率、累计净电耗和时间。
+- **立绘**左侧为庄方宜，右侧为祀。三组服装随工况交叉渐变，短暂的功率波动不会触发反复切换。
 
 | 工况 | 立绘 | 切换条件 |
 | --- | --- | --- |
@@ -37,6 +43,8 @@ https://github.com/becomingtrue114514-sketch/ninebotdash-theme-wuling-river/rele
 | 加速与回收 | [墨染与银灰宽袖](assets/jade.png) | 行驶中功率达到 3.2 kW 或降至 −160 W，持续约 0.25 秒。无功率时参考纵向加速度 |
 
 ## 数据和适配范围
+
+**电耗（Wh）为估算值。** 从本次主题开始运行后，用相邻有效功率样本的平均值乘以间隔秒数，再除以 3600。驱动时累计，动能回收时扣减。导航或胎压占用信息条时仍继续计算。没有有效功率的区间及超过 2 秒的采样间隔会跳过，无法补算此前的电耗。重新加载主题或检测到行程重置时清零。
 
 主题读取 NinebotDash 提供的实时数据，设备连接与数据源选择由 App 负责。原版接口下，此版本不显示母线电流、相线电流、单体压差或电池温度。无车辆电量数据时，仪表会将手机电量明确标为「手机电量」。
 
