@@ -1,20 +1,20 @@
 {
   "schemaVersion": 1,
-  "id": "wuling_river",
-  "version": "1.4.1",
+  "id": "wuling_flex",
+  "version": "1.5.0",
   "minAppVersion": "1.7.2",
-  "name": "武陵听雷 · 江山",
-  "shortTag": "武陵江山",
-  "subtitle": "极核 6.2 寸 · 全景山水与中文罗盘",
-  "description": "极核投屏自适应。全幅远山、云雾、楼阁与湖光，功率与连续纵向 G 条同屏。按运行期间有效功率估算净电耗（Wh），扣除回收。中文旋转罗盘。",
+  "name": "武陵听雷 · 江山 多屏版",
+  "shortTag": "江山多屏",
+  "subtitle": "九号 / 极核 / 手机横屏 · 自适应双弧表",
+  "description": "按屏幕自动避让原车卡片。车速、功率、回收、纵向 G 量程及电池容量可经配套离线配置页调整。",
   "author": "Codex",
   "license": "UNLICENSED",
   "appearance": "dark",
   "brands": [
-    "zeeho"
+    "all"
   ],
   "screens": [
-    "6.2inch"
+    "all"
   ],
   "tags": [
     "scifi",

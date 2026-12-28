@@ -3,3 +3,5 @@
 *.json -text
 *.png binary
 .gitattributes text eol=lf
+/tools/*.html -text
+/tools export-ignore
